@@ -173,8 +173,11 @@ private:
         pub_twist_ = create_publisher<geometry_msgs::msg::TwistWithCovarianceStamped>(
             "twist", rclcpp::QoS(10));
 
+        // Best-effort sensor QoS so the subscription matches both reliable and
+        // best-effort publishers (e.g. an encoder model using SensorDataQoS). A
+        // reliable subscription silently receives nothing from a best-effort one.
         sub_joints_ = create_subscription<sensor_msgs::msg::JointState>(
-            "joint_states", rclcpp::QoS(10),
+            "joint_states", rclcpp::SensorDataQoS(),
             std::bind(&JointStatesToTwist::onJointStates, this, std::placeholders::_1));
 
         RCLCPP_INFO(get_logger(), "Converting joint states to twist (%s model).",
