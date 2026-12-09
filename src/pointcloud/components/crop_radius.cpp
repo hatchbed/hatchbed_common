@@ -34,6 +34,7 @@
 
 #include <hatchbed_common/param_handler.h>
 #include <hatchbed_common/pointcloud/point_cloud2_util.hpp>
+#include <hatchbed_common/qos.h>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_components/register_node_macro.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
@@ -68,20 +69,23 @@ private:
     params_->param(&invert_, "invert", true,
                    "Remove points inside the radius instead of outside.").dynamic().declare();
 
-    bool transient_local = false;
-    params_->param(&transient_local, "transient_local_input", false,
-                   "Subscribe with transient_local QoS.").declare();
+    bool latched_output = false;
+    params_->param(&latched_output, "latched_output", false,
+                   "Publish the cropped cloud transient_local (latched). The input QoS "
+                   "is detected automatically.").declare();
 
     if (!source_frame_.empty()) {
       tf_buffer_ = std::make_shared<tf2_ros::Buffer>(get_clock());
       tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
     }
 
-    auto qos = transient_local ? rclcpp::QoS(1).transient_local() : rclcpp::QoS(10);
-    sub_ = create_subscription<sensor_msgs::msg::PointCloud2>(
-      "points_in", qos, std::bind(&CropRadius::onPoints, this, std::placeholders::_1));
+    sub_ = qos::makeAdaptiveSubscription<sensor_msgs::msg::PointCloud2>(
+      this, "points_in", std::bind(&CropRadius::onPoints, this, std::placeholders::_1));
 
-    pub_ = create_publisher<sensor_msgs::msg::PointCloud2>("points_out", 10);
+    // A latched output lets late or transient_local subscribers (e.g. costmap snapshot
+    // layers) receive the most recent cropped cloud.
+    pub_ = create_publisher<sensor_msgs::msg::PointCloud2>(
+      "points_out", latched_output ? qos::latched() : qos::reliable());
     pub_marker_ = create_publisher<visualization_msgs::msg::MarkerArray>(
       "crop_radius_markers", 10);
 
@@ -173,7 +177,7 @@ private:
   std::shared_ptr<hatchbed_common::ParamHandler> params_;
   std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
-  rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_;
+  std::shared_ptr<qos::AdaptiveSubscriptionBase> sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub_marker_;
 

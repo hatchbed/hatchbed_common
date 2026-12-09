@@ -173,7 +173,7 @@ Removes or keeps points within a 2D XY radius of a configurable source frame.
 | `radius` | double | 1.0 | Crop radius in metres (dynamic) |
 | `source_frame` | string | `""` | TF frame to crop around; empty = cloud origin |
 | `invert` | bool | `true` | `true` = remove inside radius; `false` = keep inside radius (dynamic) |
-| `transient_local_input` | bool | `false` | Subscribe with transient_local QoS |
+| `latched_output` | bool | `false` | Publish the cropped cloud transient_local (latched); input QoS is detected automatically |
 
 ### MergePointClouds
 

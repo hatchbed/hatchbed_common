@@ -38,6 +38,7 @@
 #include <geometry_msgs/msg/twist_with_covariance_stamped.hpp>
 #include <geometry_msgs/msg/vector3_stamped.hpp>
 #include <hatchbed_common/param_handler.h>
+#include <hatchbed_common/qos.h>
 #include <hatchbed_common/ros_names.h>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -131,7 +132,7 @@ private:
 
         std::array<AxisSample, kNumAxes> samples{};
 
-        rclcpp::SubscriptionBase::SharedPtr sub;
+        std::shared_ptr<qos::AdaptiveSubscriptionBase> sub;
     };
 
     // -------------------------------------------------------------------------
@@ -277,16 +278,16 @@ private:
         const size_t idx = inputs_.size();
 
         if (entry.type == "imu") {
-            entry.sub = create_subscription<sensor_msgs::msg::Imu>(
-                topic, rclcpp::QoS(10),
+            entry.sub = qos::makeAdaptiveSubscription<sensor_msgs::msg::Imu>(
+                this, topic,
                 [this, idx](const sensor_msgs::msg::Imu::ConstSharedPtr& msg) {
                     onImu(idx, msg);
                 });
             return true;
         }
         if (entry.type == "twist") {
-            entry.sub = create_subscription<geometry_msgs::msg::TwistStamped>(
-                topic, rclcpp::QoS(10),
+            entry.sub = qos::makeAdaptiveSubscription<geometry_msgs::msg::TwistStamped>(
+                this, topic,
                 [this, idx](const geometry_msgs::msg::TwistStamped::ConstSharedPtr& msg) {
                     onTwist(idx, msg);
                 });
@@ -294,24 +295,24 @@ private:
         }
         if (entry.type == "twist_with_cov") {
             using MsgT = geometry_msgs::msg::TwistWithCovarianceStamped;
-            entry.sub = create_subscription<MsgT>(
-                topic, rclcpp::QoS(10),
+            entry.sub = qos::makeAdaptiveSubscription<MsgT>(
+                this, topic,
                 [this, idx](const MsgT::ConstSharedPtr& msg) {
                     onTwistWithCov(idx, msg);
                 });
             return true;
         }
         if (entry.type == "vector3") {
-            entry.sub = create_subscription<geometry_msgs::msg::Vector3Stamped>(
-                topic, rclcpp::QoS(10),
+            entry.sub = qos::makeAdaptiveSubscription<geometry_msgs::msg::Vector3Stamped>(
+                this, topic,
                 [this, idx](const geometry_msgs::msg::Vector3Stamped::ConstSharedPtr& msg) {
                     onVector3(idx, msg);
                 });
             return true;
         }
         if (entry.type == "odometry") {
-            entry.sub = create_subscription<nav_msgs::msg::Odometry>(
-                topic, rclcpp::QoS(10),
+            entry.sub = qos::makeAdaptiveSubscription<nav_msgs::msg::Odometry>(
+                this, topic,
                 [this, idx](const nav_msgs::msg::Odometry::ConstSharedPtr& msg) {
                     onOdometry(idx, msg);
                 });

@@ -33,6 +33,7 @@
 
 #include <hatchbed_common/param_handler.h>
 #include <hatchbed_common/pointcloud/point_cloud2_util.hpp>
+#include <hatchbed_common/qos.h>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_components/register_node_macro.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
@@ -67,8 +68,9 @@ private:
     params_->param(&invert_, "invert", true,
                    "Remove points inside the box instead of outside.").dynamic().declare();
 
-    sub_ = create_subscription<sensor_msgs::msg::PointCloud2>(
-      "points_in", 10, std::bind(&CropBox::onPoints, this, std::placeholders::_1));
+    // Adapts to whatever QoS the upstream publisher offers (reliable/best-effort).
+    sub_ = qos::makeAdaptiveSubscription<sensor_msgs::msg::PointCloud2>(
+      this, "points_in", std::bind(&CropBox::onPoints, this, std::placeholders::_1));
 
     pub_ = create_publisher<sensor_msgs::msg::PointCloud2>("points_out", 10);
     pub_marker_ = create_publisher<visualization_msgs::msg::MarkerArray>("crop_box_markers", 10);
@@ -149,7 +151,7 @@ private:
 
   rclcpp::TimerBase::SharedPtr init_timer_;
   std::shared_ptr<hatchbed_common::ParamHandler> params_;
-  rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_;
+  std::shared_ptr<qos::AdaptiveSubscriptionBase> sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub_marker_;
 
