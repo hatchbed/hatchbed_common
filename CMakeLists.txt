@@ -245,6 +245,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_param_handler test/test_param_handler.cpp)
   target_link_libraries(test_param_handler hatchbed_common rclcpp_lifecycle::rclcpp_lifecycle)
 
+  ament_add_gtest(test_qos test/test_qos.cpp)
+  target_link_libraries(test_qos hatchbed_common ${std_msgs_TARGETS})
+
   ament_add_gtest(test_ros_names test/test_ros_names.cpp)
   target_link_libraries(test_ros_names hatchbed_common)
 
